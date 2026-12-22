@@ -13,6 +13,7 @@ import org.apache.guacamole.net.auth.AuthenticationProvider;
 import org.apache.guacamole.net.auth.Connection;
 import org.apache.guacamole.net.auth.Directory;
 import org.apache.guacamole.net.auth.User;
+import org.apache.guacamole.net.auth.UserContext;
 import org.apache.guacamole.net.auth.permission.ObjectPermissionSet;
 import org.apache.guacamole.net.auth.simple.SimpleDirectory;
 import org.apache.guacamole.net.auth.simple.SimpleObjectPermissionSet;
@@ -167,7 +168,14 @@ public class TriggerUserContext extends AbstractUserContext {
 
     public static void deregisterConnection (AuthenticatedUser  authUser, GuacamoleTunnel tunnel) throws GuacamoleException {
 
-        String userName = authUser.getAuthenticationProvider().getUserContext(authUser).self().getIdentifier();
+        if (authUser == null || tunnel == null)
+            return;
+
+        UserContext userContext = authUser.getAuthenticationProvider().getUserContext(authUser);
+        if (userContext == null)
+            return;
+
+        String userName = userContext.self().getIdentifier();
         String hostname  = Host.tunnel2HostName(tunnel);
 
         Host registeredHost = Host.findHost(hostname);
