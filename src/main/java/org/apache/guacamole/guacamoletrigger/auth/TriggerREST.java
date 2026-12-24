@@ -1,3 +1,17 @@
+/*
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package org.apache.guacamole.guacamoletrigger.auth;
 
 import java.util.HashMap;
@@ -9,64 +23,66 @@ import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
 import javax.ws.rs.core.MediaType;
 
-import org.apache.guacamole.net.auth.User;
-
 import org.apache.guacamole.GuacamoleException;
-import org.apache.guacamole.guacamoletrigger.auth.Host;
-import org.apache.guacamole.guacamoletrigger.auth.TunnelBuffer;
-import org.apache.guacamole.environment.Environment;
-import org.apache.guacamole.environment.LocalEnvironment;
+import org.apache.guacamole.net.auth.AuthenticatedUser;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
+/**
+ * Session-scoped REST resource exposing idle settings and authorized tunnel
+ * status to the web client.
+ */
 @Produces(MediaType.APPLICATION_JSON)
 public class TriggerREST {
 
+    /**
+     * Authenticated user whose tunnel history can be queried.
+     */
+    private final AuthenticatedUser user;
 
-    private static final Logger logger = LoggerFactory.getLogger(TriggerREST.class);
-    private TunnelBuffer tunnelBuffer ;
-
-    public TriggerREST(TunnelBuffer tunnelBuffer){
-            this.tunnelBuffer = tunnelBuffer;
+    /**
+     * Creates a resource for the given authenticated user.
+     *
+     * @param user
+     *     User whose tunnel history can be queried.
+     */
+    public TriggerREST(AuthenticatedUser user) {
+        this.user = user;
     }
 
-
-    // these setting might become connection specific instead of global
+    /**
+     * Returns the configured browser idle thresholds.
+     *
+     * @return
+     *     A map containing idleTime and disconnectTime in seconds.
+     *
+     * @throws GuacamoleException
+     *     If the settings cannot be read.
+     */
     @GET
     @Path("config")
     public Map<String, Integer> getConfig() throws GuacamoleException {
-
-        ConfigurationService settings= new ConfigurationService();
-        Map<String,Integer> anser = new HashMap<String,Integer>();
-
-        anser.put("disconnectTime",settings.getDisconnectTime());
-        anser.put("idleTime",settings.getIdleTime());
-        return anser;
+        ConfigurationService settings = new ConfigurationService();
+        Map<String, Integer> result = new HashMap<>();
+        result.put("disconnectTime", settings.getDisconnectTime());
+        result.put("idleTime", settings.getIdleTime());
+        return result;
     }
 
+    /**
+     * Returns the host status associated with a tunnel owned by this user.
+     *
+     * @param tunnelID
+     *     UUID of the tunnel.
+     *
+     * @return
+     *     Host information, or null if the tunnel is invalid or unavailable.
+     *
+     * @throws GuacamoleException
+     *     If the console title cannot be read.
+     */
     @GET
     @Path("host/{tunnelID}")
-    public Map<String, String> getHostInfo(@PathParam("tunnelID")String tunnelID ) throws GuacamoleException {
-
-        ConfigurationService settings= new ConfigurationService();
-        Host host = tunnelBuffer.get(tunnelID);
-
-        if (host != null ){
-
-
-            Map<String,String> anser = new HashMap<String,String>();
-            anser.put("hostname",host.getHostname());
-            anser.put("status",host.getStatus().name());
-            anser.put("console",host.getConsole());
-            anser.put("consoleTitle", settings.getConsoleTitle().replaceAll("\\$hostname", host.getHostname()));
-
-            logger.info("Rest {}: {} {} ", tunnelID, host.getHostname(), host.getStatus().name()   );
-            return anser;
-        }
-
-        logger.info("Can`t give hostInfo for: " + tunnelID  );
-        return null;
+    public Map<String, String> getHostInfo(@PathParam("tunnelID") String tunnelID)
+            throws GuacamoleException {
+        return TunnelLifecycle.getInstance().hostInfo(user, tunnelID);
     }
 }
-

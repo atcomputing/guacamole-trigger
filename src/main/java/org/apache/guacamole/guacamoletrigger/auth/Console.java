@@ -1,143 +1,297 @@
+/*
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package org.apache.guacamole.guacamoletrigger.auth;
 
-// import java.lang.ProcessHandle;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader ;
-import java.lang.StringBuilder;
+import java.io.InputStreamReader;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
 import java.util.Map;
-import java.util.Queue;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.ReadWriteLock;
-import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Consumer;
-
-import org.apache.commons.collections4.queue.CircularFifoQueue;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Runs shell commands and retains a bounded snapshot of their output. Output
+ * is also delivered to the supplied stream consumers. Each instance is
+ * intended to run at most one command at a time.
+ */
 public class Console {
 
-    ReadWriteLock lock = new ReentrantReadWriteLock();
+    /**
+     * Logger for process and stream failures.
+     */
     private static final Logger logger = LoggerFactory.getLogger(Console.class);
 
+    /**
+     * Maximum number of output lines retained.
+     */
+    private static final int BUFFER_LINES = 120;
 
-    private Queue<String> buffer = new CircularFifoQueue<String>(120);
+    /**
+     * Maximum number of characters retained per line.
+     */
+    private static final int LINE_LENGTH = 240;
 
-    private Consumer<String> stdout;
-    private Consumer<String> stderr;
-    private File cwd;
-    private int commandTimeout;
+    /**
+     * Recent output lines, guarded by the deque itself.
+     */
+    private final Deque<String> buffer = new ArrayDeque<>();
 
-    public Console(){
-    }
+    /**
+     * Consumer of complete standard output lines.
+     */
+    private final Consumer<String> stdout;
 
-    public Console ( Consumer<String> stdout, Consumer<String> stderr, File cwd,int commandTimeout) {
+    /**
+     * Consumer of complete standard error lines.
+     */
+    private final Consumer<String> stderr;
 
-        this.commandTimeout = commandTimeout;
-        this.cwd = cwd;
+    /**
+     * Working directory for commands, or null for the inherited directory.
+     */
+    private final File cwd;
+
+    /**
+     * Maximum command runtime in seconds.
+     */
+    private final int commandTimeout;
+
+    /**
+     * Creates a command console.
+     *
+     * @param stdout
+     *     Consumer of standard output lines.
+     *
+     * @param stderr
+     *     Consumer of standard error lines.
+     *
+     * @param cwd
+     *     Working directory, or null to inherit it.
+     *
+     * @param commandTimeout
+     *     Maximum runtime in seconds.
+     */
+    public Console(Consumer<String> stdout, Consumer<String> stderr,
+            File cwd, int commandTimeout) {
         this.stdout = stdout;
         this.stderr = stderr;
+        this.cwd = cwd;
+        this.commandTimeout = commandTimeout;
     }
 
-    public int run (String command, Map<String,String> environment){
+    /**
+     * Runs a command through the platform shell, waiting for it and collecting
+     * output. Termination of descendant processes is best effort.
+     *
+     * @param command
+     *     Shell command, or null or blank to skip execution.
+     *
+     * @param environment
+     *     Variables to add to the inherited process environment.
+     *
+     * @return
+     *     The exit code, 124 on timeout, or 1 on startup failure or
+     *     interruption.
+     */
+    public int run(String command, Map<String, String> environment) {
+        if (command == null || command.trim().isEmpty()) {
+            logger.info("No command configured; skipping execution.");
+            return 0;
+        }
 
-        // there should never be more the 1 job running same time per host
         ProcessBuilder builder = new ProcessBuilder();
-
-        // TODO test windows
-        if ( System.getProperty("os.name").toLowerCase().contains("win")) { // is windows
-            builder.command("cmd.exe", "/c", "dir");
-        } else {
-
-            // TODO if we cant relable kill procces on timeout we can run command with timeout
+        if (System.getProperty("os.name").toLowerCase().contains("win"))
+            builder.command("cmd.exe", "/c", command);
+        else
             builder.command("sh", "-c", command);
-        }
-        builder.directory(cwd);
-        builder.environment().putAll(environment);
-
+        Process process;
         try {
+            builder.directory(cwd);
+            builder.environment().putAll(environment);
+            process = builder.start();
+        }
+        catch (IOException | IllegalArgumentException | NullPointerException e) {
+            logger.error("Could not start command: {}", e.getMessage(), e);
+            return 1;
+        }
 
-            Process process = builder.start();
-            StreamGobbler stdoutGobbler = new StreamGobbler(process.getInputStream(),stdout );
-            Executors.newSingleThreadExecutor().submit(stdoutGobbler);
-
-            StreamGobbler stderrGobbler = new StreamGobbler(process.getErrorStream(),stderr);
-            Executors.newSingleThreadExecutor().submit(stderrGobbler);
-
-            if ( ! process.waitFor(commandTimeout, TimeUnit.SECONDS)){
-                // process.pid() only works in java 9 or higher
-                // if (System.getProperty("os.name").startsWith("Linux")) {
-                //     logger.error("kill -2 -{}", + process.pid());
-                //     Runtime.getRuntime().exec("kill -2 -" + process.pid()).waitFor();
-                // }
-                // this might be solutino for this:
-                //
-                // if (proc instanceof UNIXProcess) {
-                // Field f = proc.getClass().getDeclaredField("pid");
-                // f.setAccessible(true);
-                // int pid = f.get(proc);
-                // }
-                // only works with jave 9 or higher
-                // ProcessHandle handle = process.toHandle();
-                // handle.descendants().forEach((child) -> child.destroy());
-                // handle.destroy();
-
-                 process.destroy();
-                 process.destroyForcibly ();
-                logger.debug("commnand destroyed");
+        close(process.getOutputStream());
+        Thread out = startReader(process.getInputStream(), stdout, "stdout");
+        Thread err = startReader(process.getErrorStream(), stderr, "stderr");
+        int result = 1;
+        try {
+            if (process.waitFor(commandTimeout, TimeUnit.SECONDS))
+                result = process.exitValue();
+            else {
+                logger.error("Command timed out after {} seconds.", commandTimeout);
+                terminate(process);
+                result = 124;
             }
-
-            return process.exitValue();
-
-        } catch (IOException e){
-            logger.error("could not start: {}\n{}", command, e.getMessage());
-        } catch (InterruptedException e) {
-            logger.error("command interupted: {} \n{}", command, e.getMessage());
         }
-        return 1;  // fail
-    }
-    public String getBufferOutput(){
-        StringBuilder strBuilder = new StringBuilder();
-        lock.readLock().lock();
-        buffer.forEach((line) -> {
-            strBuilder.append(line).append("\n");
-        });
-        lock.readLock().unlock();
-        return strBuilder.toString();
-
-    }
-
-    public void clear(){
-        lock.writeLock().lock();
-        buffer.clear();
-        lock.writeLock().unlock();
-        return ;
-
-    }
-
-    private class StreamGobbler implements Runnable {
-        private InputStream inputStream;
-        private Consumer<String> consumer;
-
-        public StreamGobbler(InputStream inputStream, Consumer<String> consumer) {
-            this.inputStream = inputStream;
-            this.consumer = consumer;
+        catch (InterruptedException e) {
+            logger.warn("Command interrupted; terminating it.", e);
+            terminate(process);
+            Thread.currentThread().interrupt();
         }
+        finally {
+            joinReader(out, process.getInputStream());
+            joinReader(err, process.getErrorStream());
+        }
+        return result;
+    }
 
-        @Override
-        public void run() {
+    /**
+     * Starts a daemon reader that buffers and forwards output lines.
+     *
+     * @param stream
+     *     Process output stream to read.
+     *
+     * @param consumer
+     *     Consumer of complete lines.
+     *
+     * @param name
+     *     Stream name used in logs and the thread name.
+     *
+     * @return
+     *     The started reader thread.
+     */
+    private Thread startReader(InputStream stream, Consumer<String> consumer,
+            String name) {
+        Thread thread = new Thread(() -> {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    synchronized (buffer) {
+                        if (buffer.size() == BUFFER_LINES)
+                            buffer.removeFirst();
+                        buffer.addLast(line.substring(0, Math.min(line.length(), LINE_LENGTH)));
+                    }
+                    consumer.accept(line);
+                }
+            }
+            catch (IOException e) {
+                logger.warn("Could not read command {}: {}", name, e.getMessage());
+            }
+        }, "guacamole-trigger-" + name);
+        thread.setDaemon(true);
+        thread.start();
+        return thread;
+    }
 
-            new BufferedReader(new InputStreamReader(inputStream)).lines().forEach( line ->{
-                lock.writeLock().lock();
-                buffer.add(line.substring(0, Math.min(line.length(), 240)));
-                lock.writeLock().unlock();
-                consumer.accept(line);
-            });
+    /**
+     * Attempts to terminate a process and the descendants visible at the time
+     * of the call, escalating to forcible termination if necessary.
+     *
+     * @param process
+     *     Process to terminate.
+     */
+    private void terminate(Process process) {
+        List<ProcessHandle> descendants = process.descendants().collect(Collectors.toList());
+        for (int i = descendants.size() - 1; i >= 0; i--)
+            descendants.get(i).destroy();
+        process.destroy();
+        try {
+            if (!process.waitFor(1, TimeUnit.SECONDS))
+                process.destroyForcibly();
+            for (ProcessHandle child : descendants) {
+                if (child.isAlive())
+                    child.destroyForcibly();
+            }
+            if (!process.waitFor(5, TimeUnit.SECONDS))
+                logger.error("Command process did not terminate.");
+        }
+        catch (InterruptedException e) {
+            process.destroyForcibly();
+            for (ProcessHandle child : descendants) {
+                if (child.isAlive())
+                    child.destroyForcibly();
+            }
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
+     * Waits for a stream reader, closing its stream if it does not finish.
+     *
+     * @param thread
+     *     Reader thread to wait for.
+     *
+     * @param stream
+     *     Stream read by the thread.
+     */
+    private void joinReader(Thread thread, InputStream stream) {
+        try {
+            thread.join(1000);
+            if (thread.isAlive()) {
+                close(stream);
+                thread.join(1000);
+                if (thread.isAlive())
+                    logger.warn("Command output reader did not terminate.");
+            }
+        }
+        catch (InterruptedException e) {
+            close(stream);
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
+     * Closes a process stream, logging any error.
+     *
+     * @param stream
+     *     Stream to close.
+     */
+    private void close(java.io.Closeable stream) {
+        try {
+            stream.close();
+        }
+        catch (IOException e) {
+            logger.warn("Could not close command stream: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Returns a snapshot of the retained output.
+     *
+     * @return
+     *     Retained lines, each terminated by a newline.
+     */
+    public String getBufferOutput() {
+        synchronized (buffer) {
+            StringBuilder output = new StringBuilder();
+            for (String line : buffer)
+                output.append(line).append('\n');
+            return output.toString();
+        }
+    }
+
+    /**
+     * Removes all retained output lines.
+     */
+    public void clear() {
+        synchronized (buffer) {
+            buffer.clear();
         }
     }
 }
