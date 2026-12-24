@@ -138,6 +138,33 @@ idleScopeCallbacks.$destroy();
 advance(2000);
 assert(logoutCount === 0 && !handlers.mousemove, 'destroyed controller must cancel timers');
 
+eval(read('../../main/resources/controllers/hostController.js'));
+var callbacks = {};
+var scope = { $on: function (name, fn) { callbacks[name] = fn; } };
+var rootScope = {};
+var route = { id: 'connection' };
+var client = { id: route.id, tunnel: { uuid: 'tunnel' }, clientState: { connectionState: 'CONNECTING' } };
+var calls = 0;
+var manager = { getManagedClients: function () { return { connection: client }; },
+  replaceManagedClient: function () {} };
+var rest = { getHost: function () {
+  calls++;
+  return { then: function (success) {
+    success({ status: calls === 1 ? 'UNKNOW' : 'BOOTING', console: '' });
+  } };
+} };
+var injector = { get: function (name) { return name === 'hostREST' ? rest : manager; } };
+definitions.hostController(scope, rootScope, timeout, route, injector);
+assert(calls === 1 && !rootScope.showBootNotification, 'unknown status must not show boot console');
+advance(1000);
+assert(calls === 2 && rootScope.showBootNotification, 'unknown status must continue polling');
+client.clientState.connectionState = 'CONNECTED';
+advance(1000);
+assert(!rootScope.showBootNotification, 'connected state must hide boot console');
+callbacks.$destroy();
+advance(2000);
+assert(calls === 2, 'destroyed controller must stop polling');
+
 if (typeof WScript !== 'undefined')
   WScript.Echo('Frontend tests passed');
 else
