@@ -130,6 +130,15 @@ public class ConfigurationService{
     };
 
     /**
+     * Comma-separated connection parameters permitted in the command environment.
+     */
+    public static final StringGuacamoleProperty COMMAND_ENVIRONMENT_ALLOWLIST =
+        new StringGuacamoleProperty() {
+        @Override
+        public String getName() { return "command-environment-allowlist"; }
+    };
+
+    /**
      * Returns the configured start command.
      *
      * @return The command, or null if not configured.
@@ -219,4 +228,13 @@ public class ConfigurationService{
         return environment.getProperty(CONSOLE_TITLE, "Your Lab is being deployed:");
     }
 
+    /**
+     * Returns the allowlist of connection-derived environment variables.
+     *
+     * @return A comma-separated allowlist, or null if no filtering is configured.
+     * @throws GuacamoleException If the property cannot be read.
+     */
+    public String getCommandEnvironmentAllowlist() throws GuacamoleException {
+        return environment.getProperty(COMMAND_ENVIRONMENT_ALLOWLIST);
+    }
 }

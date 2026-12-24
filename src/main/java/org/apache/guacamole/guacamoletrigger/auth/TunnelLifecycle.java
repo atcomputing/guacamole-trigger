@@ -14,10 +14,12 @@
 
 package org.apache.guacamole.guacamoletrigger.auth;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -25,6 +27,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import org.apache.guacamole.GuacamoleException;
 import org.apache.guacamole.net.GuacamoleSocket;
@@ -183,6 +186,13 @@ public class TunnelLifecycle {
         if (configuration.getProtocol() != null)
             environment.put("protocol", configuration.getProtocol());
         environment.put("guacamoleUsername", user.getIdentifier());
+        String allowlist = settings.getCommandEnvironmentAllowlist();
+        if (allowlist != null) {
+            Set<String> allowed = Arrays.stream(allowlist.split(","))
+                    .map(String::trim).filter(name -> !name.isEmpty())
+                    .collect(Collectors.toSet());
+            environment.keySet().retainAll(allowed);
+        }
 
         HostState host = hosts.get(hostname);
         if (host == null) {
@@ -444,6 +454,7 @@ public class TunnelLifecycle {
 
     /**
      * Returns a host snapshot for a tunnel belonging to the given owner.
+     * Console output is returned only to the owner of the last command.
      *
      * @param user User requesting the snapshot.
      * @param tunnelId UUID of the tunnel.
@@ -469,7 +480,8 @@ public class TunnelLifecycle {
         result.put("hostname", host.hostname);
         result.put("status", host.startPending || host.startRunning ? "BOOTING"
                 : host.stopRunning || host.stopTimer != null || host.stopReady ? "TERMINATING" : "UNKNOW");
-        result.put("console", host.console.getBufferOutput());
+        result.put("console", owner != null && owner.equals(host.consoleOwner)
+                ? host.console.getBufferOutput() : "");
         result.put("consoleTitle", settings.getConsoleTitle().replace("$hostname", host.hostname));
         return result;
     }
@@ -577,7 +589,7 @@ public class TunnelLifecycle {
         String stopOwner;
 
         /**
-         * Owner associated with the current console output.
+         * Owner allowed to view the current console output.
          */
         String consoleOwner;
 

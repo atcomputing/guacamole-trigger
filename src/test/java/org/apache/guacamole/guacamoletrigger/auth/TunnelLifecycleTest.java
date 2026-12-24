@@ -280,6 +280,47 @@ public class TunnelLifecycleTest {
     }
 
     /**
+     * Verifies that shared-host output is visible only to the command owner.
+     *
+     * @throws Exception If setup or an asynchronous operation fails.
+     */
+    @Test
+    public void sharedHostConsoleIsOnlyVisibleToTheCommandOwner() throws Exception {
+        AuthenticatedUser bob = user("openid", "bob");
+        GuacamoleTunnel aliceTunnel = tunnel("lab");
+        GuacamoleTunnel bobTunnel = tunnel("lab");
+        lifecycle.connected(user, aliceTunnel);
+        lifecycle.connected(bob, bobTunnel);
+        await(() -> lifecycleInfoContains(user, aliceTunnel, "started"));
+        assertEquals("", lifecycle.hostInfo(bob, bobTunnel.getUUID().toString()).get("console"));
+        GuacamoleConfiguration configuration = ((ConfiguredGuacamoleSocket)
+                aliceTunnel.getSocket()).getConfiguration();
+        assertNull(configuration.getParameter("guacamoleUsername"));
+        assertNull(configuration.getParameter("protocol"));
+    }
+
+    /**
+     * Verifies filtering of connection-derived command environment variables.
+     *
+     * @throws Exception If setup or an asynchronous operation fails.
+     */
+    @Test
+    public void commandEnvironmentAllowlistFiltersConnectionParameters() throws Exception {
+        lifecycle.shutdown();
+        lifecycle = new TunnelLifecycle(new ConfigurationService() {
+            @Override public int getPollTimeout() { return 0; }
+            @Override public int getCommandTimeout() { return 5; }
+            @Override public File getGuacamoleHome() { return directory.toFile(); }
+            @Override public String getCommandEnvironmentAllowlist() { return "hostname, eventlog"; }
+            @Override public String getStartCommand() {
+                return "if [ -z \"${trigger_secret+x}\" ]; then echo filtered >> \"$eventlog\"; fi";
+            }
+        });
+        lifecycle.connected(user, tunnel("lab"));
+        await(() -> count("filtered") == 1);
+    }
+
+    /**
      * Verifies that a tunnel with no hostname is not registered.
      *
      * @throws Exception If setup or an asynchronous operation fails.
@@ -332,4 +373,20 @@ public class TunnelLifecycleTest {
                 result.lastIndexOf("start") < result.indexOf("stop"));
     }
 
+    /**
+     * Checks whether a tunnel's authorized console contains the given text.
+     *
+     * @param owner User requesting console output.
+     * @param tunnel Tunnel whose console is queried.
+     * @param text Text to find.
+     * @return true if the console contains the text.
+     */
+    private boolean lifecycleInfoContains(AuthenticatedUser owner, GuacamoleTunnel tunnel, String text) {
+        try {
+            return lifecycle.hostInfo(owner, tunnel.getUUID().toString()).get("console").contains(text);
+        }
+        catch (GuacamoleException e) {
+            throw new AssertionError(e);
+        }
+    }
 }
