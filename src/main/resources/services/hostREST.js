@@ -29,6 +29,7 @@ angular.module('guacTrigger').factory('hostREST', ['$injector','$routeParams',
      *
      * @param {String} tunnelID
      *     UUID of the tunnel.
+     *
      * @returns {Promise}
      *     Promise resolving to the host snapshot, if available.
      */

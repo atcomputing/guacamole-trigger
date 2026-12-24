@@ -80,10 +80,17 @@ public class Console {
     /**
      * Creates a command console.
      *
-     * @param stdout Consumer of standard output lines.
-     * @param stderr Consumer of standard error lines.
-     * @param cwd Working directory, or null to inherit it.
-     * @param commandTimeout Maximum runtime in seconds.
+     * @param stdout
+     *     Consumer of standard output lines.
+     *
+     * @param stderr
+     *     Consumer of standard error lines.
+     *
+     * @param cwd
+     *     Working directory, or null to inherit it.
+     *
+     * @param commandTimeout
+     *     Maximum runtime in seconds.
      */
     public Console(Consumer<String> stdout, Consumer<String> stderr,
             File cwd, int commandTimeout) {
@@ -97,9 +104,15 @@ public class Console {
      * Runs a command through the platform shell, waiting for it and collecting
      * output. Termination of descendant processes is best effort.
      *
-     * @param command Shell command, or null or blank to skip execution.
-     * @param environment Variables to add to the inherited process environment.
-     * @return The exit code, 124 on timeout, or 1 on startup failure or interruption.
+     * @param command
+     *     Shell command, or null or blank to skip execution.
+     *
+     * @param environment
+     *     Variables to add to the inherited process environment.
+     *
+     * @return
+     *     The exit code, 124 on timeout, or 1 on startup failure or
+     *     interruption.
      */
     public int run(String command, Map<String, String> environment) {
         if (command == null || command.trim().isEmpty()) {
@@ -151,10 +164,17 @@ public class Console {
     /**
      * Starts a daemon reader that buffers and forwards output lines.
      *
-     * @param stream Process output stream to read.
-     * @param consumer Consumer of complete lines.
-     * @param name Stream name used in logs and the thread name.
-     * @return The started reader thread.
+     * @param stream
+     *     Process output stream to read.
+     *
+     * @param consumer
+     *     Consumer of complete lines.
+     *
+     * @param name
+     *     Stream name used in logs and the thread name.
+     *
+     * @return
+     *     The started reader thread.
      */
     private Thread startReader(InputStream stream, Consumer<String> consumer,
             String name) {
@@ -183,7 +203,8 @@ public class Console {
      * Attempts to terminate a process and the descendants visible at the time
      * of the call, escalating to forcible termination if necessary.
      *
-     * @param process Process to terminate.
+     * @param process
+     *     Process to terminate.
      */
     private void terminate(Process process) {
         List<ProcessHandle> descendants = process.descendants().collect(Collectors.toList());
@@ -213,8 +234,11 @@ public class Console {
     /**
      * Waits for a stream reader, closing its stream if it does not finish.
      *
-     * @param thread Reader thread to wait for.
-     * @param stream Stream read by the thread.
+     * @param thread
+     *     Reader thread to wait for.
+     *
+     * @param stream
+     *     Stream read by the thread.
      */
     private void joinReader(Thread thread, InputStream stream) {
         try {
@@ -235,7 +259,8 @@ public class Console {
     /**
      * Closes a process stream, logging any error.
      *
-     * @param stream Stream to close.
+     * @param stream
+     *     Stream to close.
      */
     private void close(java.io.Closeable stream) {
         try {
@@ -249,7 +274,8 @@ public class Console {
     /**
      * Returns a snapshot of the retained output.
      *
-     * @return Retained lines, each terminated by a newline.
+     * @return
+     *     Retained lines, each terminated by a newline.
      */
     public String getBufferOutput() {
         synchronized (buffer) {

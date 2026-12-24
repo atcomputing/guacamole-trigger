@@ -141,8 +141,11 @@ public class ConfigurationService{
     /**
      * Returns the configured start command.
      *
-     * @return The command, or null if not configured.
-     * @throws GuacamoleException If the property cannot be read.
+     * @return
+     *     The command, or null if not configured.
+     *
+     * @throws GuacamoleException
+     *     If the property cannot be read.
      */
     public String getStartCommand () throws GuacamoleException {
         return environment.getProperty(START_COMMAND);
@@ -151,8 +154,11 @@ public class ConfigurationService{
     /**
      * Returns the configured stop command.
      *
-     * @return The command, or null if not configured.
-     * @throws GuacamoleException If the property cannot be read.
+     * @return
+     *     The command, or null if not configured.
+     *
+     * @throws GuacamoleException
+     *     If the property cannot be read.
      */
     public String getStopCommand () throws GuacamoleException {
         return environment.getProperty(STOP_COMMAND);
@@ -161,8 +167,11 @@ public class ConfigurationService{
     /**
      * Returns the shutdown delay.
      *
-     * @return The delay in seconds, defaulting to 300.
-     * @throws GuacamoleException If the property cannot be read or parsed.
+     * @return
+     *     The delay in seconds, defaulting to 300.
+     *
+     * @throws GuacamoleException
+     *     If the property cannot be read or parsed.
      */
     public int getShutdownDelay() throws GuacamoleException {
         return environment.getProperty(SHUTDOWN_DELAY,300);
@@ -171,8 +180,11 @@ public class ConfigurationService{
     /**
      * Returns the idle warning threshold.
      *
-     * @return The threshold in seconds, defaulting to half the disconnect time.
-     * @throws GuacamoleException If a property cannot be read or parsed.
+     * @return
+     *     The threshold in seconds, defaulting to half the disconnect time.
+     *
+     * @throws GuacamoleException
+     *     If a property cannot be read or parsed.
      */
     public int getIdleTime() throws GuacamoleException {
         return environment.getProperty(IDLE_TIME,getDisconnectTime()/2);
@@ -181,8 +193,11 @@ public class ConfigurationService{
     /**
      * Returns the idle logout threshold.
      *
-     * @return The threshold in seconds, or zero to disable idle logout.
-     * @throws GuacamoleException If the property cannot be read or parsed.
+     * @return
+     *     The threshold in seconds, or zero to disable idle logout.
+     *
+     * @throws GuacamoleException
+     *     If the property cannot be read or parsed.
      */
     public int getDisconnectTime() throws GuacamoleException {
         return environment.getProperty(DISCONNECT_TIME,0);
@@ -191,8 +206,11 @@ public class ConfigurationService{
     /**
      * Returns the command timeout.
      *
-     * @return The timeout in seconds, defaulting to 300.
-     * @throws GuacamoleException If the property cannot be read or parsed.
+     * @return
+     *     The timeout in seconds, defaulting to 300.
+     *
+     * @throws GuacamoleException
+     *     If the property cannot be read or parsed.
      */
     public int getCommandTimeout() throws GuacamoleException {
         return environment.getProperty(COMMAND_TIMEOUT,300);
@@ -201,8 +219,11 @@ public class ConfigurationService{
     /**
      * Returns the initial open-tunnel polling timeout.
      *
-     * @return The timeout in seconds, defaulting to five.
-     * @throws GuacamoleException If the property cannot be read or parsed.
+     * @return
+     *     The timeout in seconds, defaulting to five.
+     *
+     * @throws GuacamoleException
+     *     If the property cannot be read or parsed.
      */
     public int getPollTimeout() throws GuacamoleException {
         return environment.getProperty(POLL_TIMEOUT,5);
@@ -211,8 +232,11 @@ public class ConfigurationService{
     /**
      * Returns the command working directory.
      *
-     * @return Guacamole home, or null if the environment does not define it.
-     * @throws GuacamoleException If the environment cannot be accessed.
+     * @return
+     *     Guacamole home, or null if the environment does not define it.
+     *
+     * @throws GuacamoleException
+     *     If the environment cannot be accessed.
      */
     public File getGuacamoleHome() throws GuacamoleException {
         return environment.getGuacamoleHome();
@@ -221,8 +245,11 @@ public class ConfigurationService{
     /**
      * Returns the console title template.
      *
-     * @return The configured title or the default title.
-     * @throws GuacamoleException If the property cannot be read.
+     * @return
+     *     The configured title or the default title.
+     *
+     * @throws GuacamoleException
+     *     If the property cannot be read.
      */
     public String getConsoleTitle () throws GuacamoleException {
         return environment.getProperty(CONSOLE_TITLE, "Your Lab is being deployed:");
@@ -231,8 +258,11 @@ public class ConfigurationService{
     /**
      * Returns the allowlist of connection-derived environment variables.
      *
-     * @return A comma-separated allowlist, or null if no filtering is configured.
-     * @throws GuacamoleException If the property cannot be read.
+     * @return
+     *     A comma-separated allowlist, or null if no filtering is configured.
+     *
+     * @throws GuacamoleException
+     *     If the property cannot be read.
      */
     public String getCommandEnvironmentAllowlist() throws GuacamoleException {
         return environment.getProperty(COMMAND_ENVIRONMENT_ALLOWLIST);

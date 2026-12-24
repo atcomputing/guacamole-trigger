@@ -49,8 +49,11 @@ public class TriggerUserContext extends AbstractUserContext {
     /**
      * Creates a context for an authenticated user.
      *
-     * @param authProvider Provider creating this context.
-     * @param authenticatedUser User associated with this context.
+     * @param authProvider
+     *     Provider creating this context.
+     *
+     * @param authenticatedUser
+     *     User associated with this context.
      */
     public TriggerUserContext(AuthenticationProvider authProvider,
             AuthenticatedUser authenticatedUser) {
@@ -79,7 +82,8 @@ public class TriggerUserContext extends AbstractUserContext {
     /**
      * Updates the authenticated user associated with this context.
      *
-     * @param authenticatedUser Current authenticated user.
+     * @param authenticatedUser
+     *     Current authenticated user.
      */
     void setAuthenticatedUser(AuthenticatedUser authenticatedUser) {
         this.authenticatedUser = authenticatedUser;

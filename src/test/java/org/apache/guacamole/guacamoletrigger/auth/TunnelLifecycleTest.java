@@ -82,7 +82,8 @@ public class TunnelLifecycleTest {
     /**
      * Creates a temporary command log and lifecycle for Unix shell tests.
      *
-     * @throws Exception If the temporary directory cannot be created.
+     * @throws Exception
+     *     If the temporary directory cannot be created.
      */
     @Before
     public void setUp() throws Exception {
@@ -105,7 +106,8 @@ public class TunnelLifecycleTest {
     /**
      * Stops the lifecycle and removes temporary test files.
      *
-     * @throws Exception If a temporary file cannot be removed.
+     * @throws Exception
+     *     If a temporary file cannot be removed.
      */
     @After
     public void tearDown() throws Exception {
@@ -120,9 +122,14 @@ public class TunnelLifecycleTest {
     /**
      * Creates a user backed by an authentication-only provider.
      *
-     * @param providerId Provider identifier.
-     * @param name User identifier.
-     * @return The test user.
+     * @param providerId
+     *     Provider identifier.
+     *
+     * @param name
+     *     User identifier.
+     *
+     * @return
+     *     The test user.
      */
     private AuthenticatedUser user(String providerId, String name) {
         AuthenticationProvider provider = new AbstractAuthenticationProvider() {
@@ -138,9 +145,14 @@ public class TunnelLifecycleTest {
     /**
      * Creates a tunnel with an in-memory handshake and configurable hostname.
      *
-     * @param hostname Configured host name.
-     * @return The connected test tunnel.
-     * @throws GuacamoleException If the test handshake fails.
+     * @param hostname
+     *     Configured host name.
+     *
+     * @return
+     *     The connected test tunnel.
+     *
+     * @throws GuacamoleException
+     *     If the test handshake fails.
      */
     private GuacamoleTunnel tunnel(String hostname) throws GuacamoleException {
         GuacamoleConfiguration configuration = new GuacamoleConfiguration();
@@ -166,8 +178,11 @@ public class TunnelLifecycleTest {
     /**
      * Counts matching lines in the command event log.
      *
-     * @param event Event name to count.
-     * @return Number of matching lines.
+     * @param event
+     *     Event name to count.
+     *
+     * @return
+     *     Number of matching lines.
      */
     private long count(String event) {
         try {
@@ -181,8 +196,11 @@ public class TunnelLifecycleTest {
     /**
      * Waits for an asynchronous test condition and fails if it does not occur.
      *
-     * @param condition Condition to await.
-     * @throws Exception If the wait is interrupted.
+     * @param condition
+     *     Condition to await.
+     *
+     * @throws Exception
+     *     If the wait is interrupted.
      */
     private void await(BooleanSupplier condition) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
@@ -195,7 +213,8 @@ public class TunnelLifecycleTest {
      * Verifies that concurrent tunnels share a host and stop only after the
      * final tunnel closes.
      *
-     * @throws Exception If setup or an asynchronous operation fails.
+     * @throws Exception
+     *     If setup or an asynchronous operation fails.
      */
     @Test
     public void concurrentConnectionsShareOneHostAndStopOnlyAfterLastClose() throws Exception {
@@ -240,7 +259,8 @@ public class TunnelLifecycleTest {
     /**
      * Verifies that vetoed closes and reconnects do not stop an active host.
      *
-     * @throws Exception If setup or an asynchronous operation fails.
+     * @throws Exception
+     *     If setup or an asynchronous operation fails.
      */
     @Test
     public void closeVetoAndReconnectDoNotStopAnActiveHost() throws Exception {
@@ -264,7 +284,8 @@ public class TunnelLifecycleTest {
     /**
      * Verifies owner-scoped history with an authentication-only provider.
      *
-     * @throws Exception If setup or an asynchronous operation fails.
+     * @throws Exception
+     *     If setup or an asynchronous operation fails.
      */
     @Test
     public void openIdAndTunnelHistoryUseOwnerWithoutProviderUserContext() throws Exception {
@@ -282,7 +303,8 @@ public class TunnelLifecycleTest {
     /**
      * Verifies that shared-host output is visible only to the command owner.
      *
-     * @throws Exception If setup or an asynchronous operation fails.
+     * @throws Exception
+     *     If setup or an asynchronous operation fails.
      */
     @Test
     public void sharedHostConsoleIsOnlyVisibleToTheCommandOwner() throws Exception {
@@ -302,7 +324,8 @@ public class TunnelLifecycleTest {
     /**
      * Verifies filtering of connection-derived command environment variables.
      *
-     * @throws Exception If setup or an asynchronous operation fails.
+     * @throws Exception
+     *     If setup or an asynchronous operation fails.
      */
     @Test
     public void commandEnvironmentAllowlistFiltersConnectionParameters() throws Exception {
@@ -323,7 +346,8 @@ public class TunnelLifecycleTest {
     /**
      * Verifies that a tunnel with no hostname is not registered.
      *
-     * @throws Exception If setup or an asynchronous operation fails.
+     * @throws Exception
+     *     If setup or an asynchronous operation fails.
      */
     @Test
     public void missingHostnameDoesNotRegisterTunnel() throws Exception {
@@ -337,7 +361,8 @@ public class TunnelLifecycleTest {
     /**
      * Verifies that reconnecting invalidates an already queued stop.
      *
-     * @throws Exception If setup or an asynchronous operation fails.
+     * @throws Exception
+     *     If setup or an asynchronous operation fails.
      */
     @Test
     public void queuedStopIsDiscardedAfterReconnectAndSecondClose() throws Exception {
@@ -376,10 +401,17 @@ public class TunnelLifecycleTest {
     /**
      * Checks whether a tunnel's authorized console contains the given text.
      *
-     * @param owner User requesting console output.
-     * @param tunnel Tunnel whose console is queried.
-     * @param text Text to find.
-     * @return true if the console contains the text.
+     * @param owner
+     *     User requesting console output.
+     *
+     * @param tunnel
+     *     Tunnel whose console is queried.
+     *
+     * @param text
+     *     Text to find.
+     *
+     * @return
+     *     true if the console contains the text.
      */
     private boolean lifecycleInfoContains(AuthenticatedUser owner, GuacamoleTunnel tunnel, String text) {
         try {

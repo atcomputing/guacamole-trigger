@@ -35,7 +35,8 @@ public class GuacamoleTrigger implements Listener {
     /**
      * Creates a tunnel event listener.
      *
-     * @throws GuacamoleException If listener initialization fails.
+     * @throws GuacamoleException
+     *     If listener initialization fails.
      */
     public GuacamoleTrigger() throws GuacamoleException{}
 

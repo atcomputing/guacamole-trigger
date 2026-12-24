@@ -77,10 +77,13 @@ angular.module('guacTrigger').factory('idleService', ['$timeout', '$document',
        *
        * @param {Number} time
        *     Idle threshold in milliseconds.
+       *
        * @param {Function} idleCallback
        *     Callback invoked when the threshold expires.
+       *
        * @param {Function} [activeCallback]
        *     Callback invoked when activity resumes after becoming idle.
+       *
        * @returns {Function}
        *     Function that cancels the registration.
        */

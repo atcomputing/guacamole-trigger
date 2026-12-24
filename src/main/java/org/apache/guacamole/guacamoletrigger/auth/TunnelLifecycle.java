@@ -108,7 +108,8 @@ public class TunnelLifecycle {
     /**
      * Returns the lifecycle shared by extension components.
      *
-     * @return The shared lifecycle.
+     * @return
+     *     The shared lifecycle.
      */
     public static TunnelLifecycle getInstance() {
         return INSTANCE;
@@ -117,7 +118,8 @@ public class TunnelLifecycle {
     /**
      * Creates a lifecycle with its own scheduler and command executor.
      *
-     * @param settings Source of trigger settings.
+     * @param settings
+     *     Source of trigger settings.
      */
     TunnelLifecycle(ConfigurationService settings) {
         this.settings = settings;
@@ -134,8 +136,11 @@ public class TunnelLifecycle {
     /**
      * Builds an owner key from the authentication provider and user identifier.
      *
-     * @param user Authenticated user, possibly null.
-     * @return The owner key, or null if the user lacks the required identity.
+     * @param user
+     *     Authenticated user, possibly null.
+     *
+     * @return
+     *     The owner key, or null if the user lacks the required identity.
      */
     private static String owner(AuthenticatedUser user) {
         if (user == null || user.getIdentifier() == null
@@ -149,9 +154,14 @@ public class TunnelLifecycle {
      * start unless a start is already pending or running for the host.
      * Unsupported or duplicate tunnels are logged and ignored.
      *
-     * @param user User that created the tunnel.
-     * @param tunnel Connected tunnel.
-     * @throws GuacamoleException If required settings are invalid or cannot be read.
+     * @param user
+     *     User that created the tunnel.
+     *
+     * @param tunnel
+     *     Connected tunnel.
+     *
+     * @throws GuacamoleException
+     *     If required settings are invalid or cannot be read.
      */
     public synchronized void connected(AuthenticatedUser user, GuacamoleTunnel tunnel)
             throws GuacamoleException {
@@ -236,9 +246,14 @@ public class TunnelLifecycle {
      * Schedules a check that makes a start eligible when the tunnel closes or
      * the polling deadline is reached. The caller must hold this monitor.
      *
-     * @param host Host awaiting a start.
-     * @param tunnel Tunnel whose state is being checked.
-     * @param deadline Deadline in {@link System#nanoTime()} units.
+     * @param host
+     *     Host awaiting a start.
+     *
+     * @param tunnel
+     *     Tunnel whose state is being checked.
+     *
+     * @param deadline
+     *     Deadline in {@link System#nanoTime()} units.
      */
     private void scheduleStartPoll(HostState host, GuacamoleTunnel tunnel, long deadline) {
         scheduler.schedule(() -> {
@@ -257,7 +272,8 @@ public class TunnelLifecycle {
      * Submits an eligible start unless a stop is still running. The caller
      * must hold this monitor.
      *
-     * @param host Host whose start state should be checked.
+     * @param host
+     *     Host whose start state should be checked.
      */
     private void startIfReady(HostState host) {
         if (!host.startReady || host.stopRunning)
@@ -306,7 +322,8 @@ public class TunnelLifecycle {
      * close and may be vetoed, so registration is retained until the tunnel
      * reports that it is no longer open.
      *
-     * @param tunnel Tunnel being closed, or null.
+     * @param tunnel
+     *     Tunnel being closed, or null.
      */
     public synchronized void closing(GuacamoleTunnel tunnel) {
         if (shuttingDown || tunnel == null)
@@ -322,7 +339,8 @@ public class TunnelLifecycle {
      * Schedules a close-state check, repeating until the tunnel closes. The
      * caller must hold this monitor.
      *
-     * @param registration Registration whose tunnel should be checked.
+     * @param registration
+     *     Registration whose tunnel should be checked.
      */
     private void checkClosed(Registration registration) {
         scheduler.schedule(() -> {
@@ -352,9 +370,14 @@ public class TunnelLifecycle {
      * Schedules a stop after the configured shutdown delay. The caller must
      * hold this monitor.
      *
-     * @param host Host to stop if no new connection arrives.
-     * @param environment Environment captured from the last closed tunnel.
-     * @param owner Owner of the last closed tunnel.
+     * @param host
+     *     Host to stop if no new connection arrives.
+     *
+     * @param environment
+     *     Environment captured from the last closed tunnel.
+     *
+     * @param owner
+     *     Owner of the last closed tunnel.
      */
     private void scheduleStop(HostState host, Map<String, String> environment, String owner) {
         try {
@@ -387,7 +410,8 @@ public class TunnelLifecycle {
      * rejects stale stops following a reconnect. The caller must hold this
      * monitor.
      *
-     * @param host Host whose stop state should be checked.
+     * @param host
+     *     Host whose stop state should be checked.
      */
     private void stopIfReady(HostState host) {
         if (!host.stopReady || !host.connections.isEmpty()
@@ -444,7 +468,8 @@ public class TunnelLifecycle {
      * outstanding work. Recent history may still refer to it. The caller must
      * hold this monitor.
      *
-     * @param host Host to remove if idle.
+     * @param host
+     *     Host to remove if idle.
      */
     private void removeIdleHost(HostState host) {
         if (host.connections.isEmpty() && host.stopTimer == null && !host.stopReady
@@ -456,10 +481,17 @@ public class TunnelLifecycle {
      * Returns a host snapshot for a tunnel belonging to the given owner.
      * Console output is returned only to the owner of the last command.
      *
-     * @param user User requesting the snapshot.
-     * @param tunnelId UUID of the tunnel.
-     * @return Hostname, status, console, and console title, or null if unavailable.
-     * @throws GuacamoleException If the console title cannot be read.
+     * @param user
+     *     User requesting the snapshot.
+     *
+     * @param tunnelId
+     *     UUID of the tunnel.
+     *
+     * @return
+     *     Hostname, status, console, and console title, or null if unavailable.
+     *
+     * @throws GuacamoleException
+     *     If the console title cannot be read.
      */
     public synchronized Map<String, String> hostInfo(AuthenticatedUser user, String tunnelId)
             throws GuacamoleException {
@@ -601,8 +633,11 @@ public class TunnelLifecycle {
         /**
          * Creates state for a host.
          *
-         * @param hostname Configured hostname.
-         * @param console Console used for commands.
+         * @param hostname
+         *     Configured hostname.
+         *
+         * @param console
+         *     Console used for commands.
          */
         HostState(String hostname, Console console) {
             this.hostname = hostname;
@@ -643,10 +678,17 @@ public class TunnelLifecycle {
         /**
          * Creates a tunnel registration.
          *
-         * @param owner Owner key for the tunnel.
-         * @param tunnel Connected tunnel.
-         * @param host Host associated with the tunnel.
-         * @param environment Connection-derived command environment.
+         * @param owner
+         *     Owner key for the tunnel.
+         *
+         * @param tunnel
+         *     Connected tunnel.
+         *
+         * @param host
+         *     Host associated with the tunnel.
+         *
+         * @param environment
+         *     Connection-derived command environment.
          */
         Registration(String owner, GuacamoleTunnel tunnel, HostState host,
                 Map<String, String> environment) {
@@ -675,7 +717,8 @@ public class TunnelLifecycle {
         /**
          * Creates a history entry for an open tunnel.
          *
-         * @param host Host associated with the tunnel.
+         * @param host
+         *     Host associated with the tunnel.
          */
         History(HostState host) {
             this.host = host;

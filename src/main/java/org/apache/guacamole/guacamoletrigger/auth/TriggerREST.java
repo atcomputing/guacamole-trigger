@@ -41,7 +41,8 @@ public class TriggerREST {
     /**
      * Creates a resource for the given authenticated user.
      *
-     * @param user User whose tunnel history can be queried.
+     * @param user
+     *     User whose tunnel history can be queried.
      */
     public TriggerREST(AuthenticatedUser user) {
         this.user = user;
@@ -50,8 +51,11 @@ public class TriggerREST {
     /**
      * Returns the configured browser idle thresholds.
      *
-     * @return A map containing idleTime and disconnectTime in seconds.
-     * @throws GuacamoleException If the settings cannot be read.
+     * @return
+     *     A map containing idleTime and disconnectTime in seconds.
+     *
+     * @throws GuacamoleException
+     *     If the settings cannot be read.
      */
     @GET
     @Path("config")
@@ -66,9 +70,14 @@ public class TriggerREST {
     /**
      * Returns the host status associated with a tunnel owned by this user.
      *
-     * @param tunnelID UUID of the tunnel.
-     * @return Host information, or null if the tunnel is invalid or unavailable.
-     * @throws GuacamoleException If the console title cannot be read.
+     * @param tunnelID
+     *     UUID of the tunnel.
+     *
+     * @return
+     *     Host information, or null if the tunnel is invalid or unavailable.
+     *
+     * @throws GuacamoleException
+     *     If the console title cannot be read.
      */
     @GET
     @Path("host/{tunnelID}")

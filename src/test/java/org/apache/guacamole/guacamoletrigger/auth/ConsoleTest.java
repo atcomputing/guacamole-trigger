@@ -45,7 +45,8 @@ public class ConsoleTest {
     /**
      * Verifies that a timed-out shell and its visible child are terminated.
      *
-     * @throws Exception If the test process or temporary file fails.
+     * @throws Exception
+     *     If the test process or temporary file fails.
      */
     @Test
     public void terminatesTimedOutCommand() throws Exception {
